@@ -38,6 +38,7 @@ def _api(api_key: Secret, path: str, body: dict[str, Any] | None = None) -> dict
         data=None if body is None else json.dumps(body).encode(),
         headers={
             "Authorization": "Bearer " + api_key.resolve_value(),
+            "X-MagicHour-Source": "haystack",
             "Accept": "application/json",
             "Content-Type": "application/json",
         },
