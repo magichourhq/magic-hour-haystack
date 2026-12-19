@@ -5,36 +5,46 @@ import hashlib
 import json
 from pathlib import Path
 
-from haystack import Pipeline
-
-from magic_hour_haystack import (
-    MagicHourImageDownloader,
-    MagicHourImageGenerator,
-    MagicHourImageWaiter,
-)
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prompt", default="A tiny orange paper bird on a plain blue background, clean studio photograph")
     parser.add_argument("--output-dir", type=Path, default=Path("output"))
-    parser.add_argument("--submit-only", action="store_true", help="Persist the ID and exit before polling.")
+    parser.add_argument(
+        "--submit-only",
+        action="store_true",
+        help="Submit one paid image if no receipt exists and exit before polling.",
+    )
     args = parser.parse_args()
-    args.output_dir.mkdir(parents=True, exist_ok=True)
     receipt_path = args.output_dir / "project.json"
 
     if receipt_path.exists():
-        receipt = json.loads(receipt_path.read_text())
+        try:
+            receipt = json.loads(receipt_path.read_text())
+        except json.JSONDecodeError:
+            parser.error(f"Incomplete {receipt_path}. Check My Library before submitting again.")
         print("Resuming image project " + receipt["project_id"])
-    else:
+        if args.submit_only:
+            return
+    elif not args.submit_only:
+        parser.error(f"Missing {receipt_path}. Check My Library first. A new paid image requires --submit-only.")
+
+    from haystack import Pipeline
+    from magic_hour_haystack import (
+        MagicHourImageDownloader,
+        MagicHourImageGenerator,
+        MagicHourImageWaiter,
+    )
+
+    if args.submit_only:
+        args.output_dir.mkdir(parents=True, exist_ok=True)
         creation = Pipeline()
         creation.add_component("generate", MagicHourImageGenerator())
-        receipt = creation.run({"generate": {"prompt": args.prompt}})["generate"]
-        # Exclusive write prevents silently replacing an earlier accepted ID.
+        # Reserve the receipt before spending credits, including when two runs start together.
         with receipt_path.open("x") as output:
+            receipt = creation.run({"generate": {"prompt": args.prompt}})["generate"]
             json.dump(receipt, output, indent=2)
         print("Saved image project " + receipt["project_id"])
-    if args.submit_only:
         return
 
     recovery = Pipeline()
