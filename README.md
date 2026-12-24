@@ -44,7 +44,25 @@ fetch.connect("wait.project", "download.project")
 images = fetch.run({"wait": {"project_id": project_id}})["download"]["images"]
 ```
 
-Running the second pipeline again with the same ID retrieves the same image, with fresh download URLs. [examples/image_pipeline.py](examples/image_pipeline.py) does this from the command line, saving the ID to a file between the two steps.
+Running the second pipeline again with the same ID retrieves the same image with fresh download URLs.
+
+### Save and recover an image from the command line
+
+In this checkout, [examples/image_pipeline.py](examples/image_pipeline.py) defaults to recovery. To start **one new paid image**, use a fresh directory and explicitly submit:
+
+```sh
+python examples/image_pipeline.py --output-dir output/bird --submit-only
+```
+
+Keep `output/bird/project.json`. To wait for that image and download it, run this separately:
+
+```sh
+python examples/image_pipeline.py --output-dir output/bird
+```
+
+The recovery command stops if the receipt is missing. If submission was interrupted, keep the directory and check [My Library](https://magichour.ai/my-library) before trying again. With an accepted ID, you can [download the image directly](https://docs.magichour.ai/get-started/quick-start#resume-a-cli-image).
+
+Older copies of the script, including the one tagged `v0.1.2`, can create a paid image when the receipt is missing. Use the [recovery-only Pipeline](https://docs.magichour.ai/integration/haystack#recover-the-image) with those versions.
 
 `MagicHourImageWaiter` takes `timeout` (default 300 seconds) and `poll_interval` (default 5 seconds).
 
