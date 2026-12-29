@@ -74,11 +74,22 @@ Older copies of the script, including the one tagged `v0.1.2`, can create a paid
 
 ## Saving pipelines
 
-The components read the key from `MAGIC_HOUR_API_KEY`, and a saved pipeline stores only the variable's name. To load one, allow the module:
+You can save and reload the retrieval pipeline without starting a job. The YAML stores the name `MAGIC_HOUR_API_KEY` and leaves out the key itself. Keep the project ID separately.
 
 ```python
-Pipeline.loads(saved_yaml, allowed_modules=["magic_hour_haystack.components"])
+from haystack import Pipeline
+from magic_hour_haystack import MagicHourImageDownloader, MagicHourImageWaiter
+
+fetch = Pipeline()
+fetch.add_component("wait", MagicHourImageWaiter())
+fetch.add_component("download", MagicHourImageDownloader())
+fetch.connect("wait.project", "download.project")
+
+saved_yaml = fetch.dumps()
+restored = Pipeline.loads(saved_yaml, allowed_modules=["magic_hour_haystack.components"])
 ```
+
+Only load YAML you trust. To retrieve an image, use `restored` in place of `fetch` with the saved project ID.
 
 ## Development
 
